@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratorio de Idiomas - Inglés y Francés</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .grabando {
+      animation: pulse-ring 1.5s infinite;
+      background-color: #dc2626 !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen p-3 md:p-6">
+
+  <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+    
+    <!-- Encabezado -->
+    <div class="bg-indigo-700 text-white p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold">Laboratorio de Idiomas</h1>
+        <p class="text-indigo-200 text-sm">Práctica de pronunciación y conversación básica</p>
+      </div>
+      <span id="badgeConexion" class="text-xs bg-indigo-800 text-indigo-100 px-3 py-1.5 rounded-lg border border-indigo-500 text-center">
+        ● Listo para practicar
+      </span>
+    </div>
+
+    <!-- Alerta de compatibilidad -->
+    <div id="alertaNavegador" class="hidden bg-amber-50 border-b border-amber-200 text-amber-800 px-4 py-3 text-sm">
+      ⚠️ Tu navegador no soporta reconocimiento de voz nativo. Usá <strong>Google Chrome</strong> o <strong>Microsoft Edge</strong>.
+    </div>
+
+    <!-- Datos del estudiante (se recuerdan automáticamente en el navegador) -->
+    <div class="p-4 bg-slate-100 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre y Apellido</label>
+        <input id="inpEstudiante" type="text" placeholder="Ej: Martina Gómez" oninput="guardarDatosLocales()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Curso / División</label>
+        <input id="inpCurso" type="text" placeholder="Ej: 3° B" oninput="guardarDatosLocales()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+    </div>
+
+    <!-- Selectores de Idioma y Modo -->
+    <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex gap-2">
+        <button onclick="cambiarIdioma('en')" id="btnLangEn" class="px-4 py-2 rounded-lg font-semibold text-sm bg-indigo-600 text-white shadow-sm transition">
+          🇬🇧 Inglés
+        </button>
+        <button onclick="cambiarIdioma('fr')" id="btnLangFr" class="px-4 py-2 rounded-lg font-semibold text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
+          🇫🇷 Francés
+        </button>
+      </div>
+
+      <div class="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+        <button onclick="cambiarModo('pronunciacion')" id="tabPronunciacion" class="px-3 py-1.5 rounded-md text-sm font-medium bg-white text-indigo-700 shadow-sm transition">
+          Pronunciación
+        </button>
+        <button onclick="cambiarModo('dialogo')" id="tabDialogo" class="px-3 py-1.5 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+          Diálogo guiado
+        </button>
+      </div>
+    </div>
+
+    <!-- MODO 1: PRONUNCIACIÓN -->
+    <div id="vistaPronunciacion" class="p-5 md:p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <span id="badgeNivel" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">Básico</span>
+        <span id="contadorFrase" class="text-xs text-slate-500 font-medium">Frase 1 de 4</span>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 text-center space-y-2">
+        <p id="textoObjetivo" class="text-xl md:text-2xl font-bold text-slate-900"></p>
+        <p id="textoTraduccion" class="text-sm text-slate-500 italic"></p>
+        
+        <div class="pt-3 flex flex-wrap justify-center gap-2">
+          <button onclick="escucharModelo(1.0)" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-sm font-medium text-slate-700 transition">
+            🔊 Escuchar normal
+          </button>
+          <button onclick="escucharModelo(0.65)" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-sm font-medium text-slate-700 transition">
+            🐢 Escuchar lento
+          </button>
+        </div>
+      </div>
+
+      <!-- Botón de micrófono -->
+      <div class="flex flex-col items-center justify-center py-2">
+        <button id="btnGrabar" onclick="iniciarGrabacion()" class="w-16 h-16 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-lg transition focus:outline-none">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+          </svg>
+        </button>
+        <span id="estadoMicro" class="text-xs text-slate-500 mt-2 font-medium text-center">Tocá el micrófono y leé la frase en voz alta</span>
+      </div>
+
+      <!-- Resultado de pronunciación -->
+      <div id="cajaResultado" class="hidden rounded-xl p-4 border space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-bold">Precisión detectada:</span>
+          <span id="badgePuntaje" class="text-lg font-extrabold px-3 py-0.5 rounded-lg"></span>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500 uppercase font-semibold mb-1">Análisis palabra por palabra:</p>
+          <div id="detallePalabras" class="flex flex-wrap gap-1.5 text-base"></div>
+        </div>
+        <p id="textoEscuchado" class="text-xs text-slate-500 border-t pt-2"></p>
+      </div>
+
+      <!-- Navegación entre frases -->
+      <div class="flex justify-between pt-2 border-t border-slate-100">
+        <button onclick="cambiarFrase(-1)" class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900">← Anterior</button>
+        <button onclick="cambiarFrase(1)" class="px-4 py-2 text-sm font-medium bg-slate-800 text-white rounded-lg hover:bg-slate-900">Siguiente frase →</button>
+      </div>
+    </div>
+
+    <!-- MODO 2: DIÁLOGO GUIADO -->
+    <div id="vistaDialogo" class="hidden p-5 md:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h2 id="tituloDialogo" class="font-bold text-slate-800"></h2>
+        <button onclick="reiniciarDialogo()" class="text-xs text-indigo-600 hover:underline font-medium">↻ Reiniciar charla</button>
+      </div>
+
+      <!-- Historial de chat -->
+      <div id="chatHistorial" class="space-y-3 max-h-72 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200"></div>
+
+      <!-- Panel de respuesta del alumno -->
+      <div id="panelRespuestaDialogo" class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 space-y-3">
+        <p class="text-xs font-bold uppercase text-indigo-700">Tu turno de responder:</p>
+        <p id="pistaDialogo" class="text-sm text-slate-700"></p>
+        <div class="bg-white p-2.5 rounded-lg border border-indigo-200 flex items-center justify-between gap-2">
+          <span id="sugerenciaDialogo" class="text-sm font-semibold text-slate-800"></span>
+          <button onclick="escucharSugerenciaDialogo()" class="text-xs bg-indigo-100 hover:bg-indigo-200 text-indigo-800 px-2.5 py-1.5 rounded font-medium shrink-0">
+            🔊 Oír guía
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 pt-1">
+          <button id="btnGrabarDialogo" onclick="iniciarGrabacionDialogo()" class="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+            🎤 Responder hablando
+          </button>
+        </div>
+        <p id="estadoMicroDialogo" class="text-xs text-center text-slate-500"></p>
+      </div>
+    </div>
+
+    <!-- Toast de guardado -->
+    <div id="toastGuardado" class="hidden fixed bottom-4 right-4 bg-emerald-700 text-white text-xs px-4 py-2.5 rounded-lg shadow-lg">
+      ✓ Progreso enviado a la planilla del curso
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // PEGÁ AQUÍ LA URL DE TU APLICACIÓN WEB DE GOOGLE APPS SCRIPT (/exec)
+    // =========================================================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/TU_ID_DE_IMPLEMENTACION/exec';
+
+    // Contenido pedagógico (podés agregar más frases o diálogos acá)
+    const CONTENIDO = {
+      en: {
+        nombre: 'Inglés',
+        langCode: 'en-US',
+        frases: [
+          { id: 'EN-01', nivel: 'Básico', texto: 'Hello, my name is Lucas and I am fifteen years old.', traduccion: 'Hola, me llamo Lucas y tengo quince años.' },
+          { id: 'EN-02', nivel: 'Básico', texto: 'Could you please repeat that a little slower?', traduccion: '¿Podrías repetir eso un poco más despacio, por favor?' },
+          { id: 'EN-03', nivel: 'Intermedio', texto: 'I really enjoy studying science and history at school.', traduccion: 'Disfruto mucho estudiar ciencias e historia en la escuela.' },
+          { id: 'EN-04', nivel: 'Intermedio', texto: 'What time does the next train to the city center leave?', traduccion: '¿A qué hora sale el próximo tren al centro de la ciudad?' }
+        ],
+        dialogo: {
+          titulo: 'En la cafetería (At the coffee shop)',
+          pasos: [
+            { bot: 'Good morning! Welcome to Central Cafe. How can I help you today?', traduccionBot: '¡Buenos días! Bienvenido a Central Cafe. ¿Cómo puedo ayudarte hoy?', sugerencia: 'Good morning, I would like a hot chocolate, please.', pista: 'Pedí un chocolate caliente (hot chocolate).' },
+            { bot: 'Sure! Would you like anything to eat with that?', traduccionBot: '¡Claro! ¿Te gustaría algo para comer con eso?', sugerencia: 'Yes, a croissant please. How much is it?', pista: 'Pedí una medialuna (croissant) y preguntá cuánto cuesta.' },
+            { bot: 'That will be five dollars. Here is your order, have a nice day!', traduccionBot: 'Son cinco dólares. Aquí tenés tu pedido, ¡que tengas un buen día!', sugerencia: 'Thank you very much! Have a great day too.', pista: 'Agradecé y despedite.' }
+          ]
+        }
+      },
+      fr: {
+        nombre: 'Francés',
+        langCode: 'fr-FR',
+        frases: [
+          { id: 'FR-01', nivel: 'Básico', texto: 'Bonjour, je m’appelle Sofía et j’habite en Argentine.', traduccion: 'Hola, me llamo Sofía y vivo en Argentina.' },
+          { id: 'FR-02', nivel: 'Básico', texto: 'Excusez-moi, où se trouve la bibliothèque ?', traduccion: 'Disculpe, ¿dónde queda la biblioteca?' },
+          { id: 'FR-03', nivel: 'Intermedio', texto: 'J’aime beaucoup écouter de la musique et lire des livres.', traduccion: 'Me gusta mucho escuchar música y leer libros.' },
+          { id: 'FR-04', nivel: 'Intermedio', texto: 'Pouvez-vous parler plus lentement, s’il vous plaît ?', traduccion: '¿Puede hablar más despacio, por favor?' }
+        ],
+        dialogo: {
+          titulo: 'Presentación en clase (Se présenter)',
+          pasos: [
+            { bot: 'Bonjour ! Comment tu t’appelles ?', traduccionBot: '¡Hola! ¿Cómo te llamás?', sugerencia: 'Bonjour ! Je m’appelle Martín. Et vous ?', pista: 'Decí tu nombre usando "Je m’appelle...".' },
+            { bot: 'Enchanté ! Quel âge as-tu ?', traduccionBot: '¡Encantado! ¿Qué edad tenés?', sugerencia: 'J’ai seize ans et je suis au lycée.', pista: 'Decí tu edad usando "J’ai ... ans".' },
+            { bot: 'Très bien ! Bienvenue dans notre école.', traduccionBot: '¡Muy bien! Bienvenido a nuestra escuela.', sugerencia: 'Merci beaucoup ! Je suis très content.', pista: 'Agradecé diciendo "Merci beaucoup".' }
+          ]
+        }
+      }
+    };
+
+    let idiomaActual = 'en';
+    let modoActual = 'pronunciacion';
+    let indiceFrase = 0;
+    let pasoDialogo = 0;
+    let reconocimiento = null;
+
+    window.onload = function() {
+      // Recuperar nombre y curso si el estudiante ya los escribió antes
+      document.getElementById('inpEstudiante').value = localStorage.getItem('lab_idiomas_est') || '';
+      document.getElementById('inpCurso').value = localStorage.getItem('lab_idiomas_cur') || '';
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        document.getElementById('alertaNavegador').classList.remove('hidden');
+      } else {
+        reconocimiento = new SpeechRecognition();
+        reconocimiento.interimResults = false;
+        reconocimiento.maxAlternatives = 1;
+      }
+
+      if (APPS_SCRIPT_URL.includes('TU_ID_DE_IMPLEMENTACION')) {
+        const badge = document.getElementById('badgeConexion');
+        badge.textContent = '⚠️ Falta configurar URL de Apps Script';
+        badge.className = 'text-xs bg-amber-500 text-slate-900 font-bold px-3 py-1.5 rounded-lg text-center';
+      }
+
+      renderizarPronunciacion();
+      iniciarDialogo();
+    };
+
+    function guardarDatosLocales() {
+      localStorage.setItem('lab_idiomas_est', document.getElementById('inpEstudiante').value);
+      localStorage.setItem('lab_idiomas_cur', document.getElementById('inpCurso').value);
+    }
+
+    function cambiarIdioma(lang) {
+      idiomaActual = lang;
+      indiceFrase = 0;
+
+      document.getElementById('btnLangEn').className = lang === 'en'
+        ? 'px-4 py-2 rounded-lg font-semibold text-sm bg-indigo-600 text-white shadow-sm transition'
+        : 'px-4 py-2 rounded-lg font-semibold text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition';
+
+      document.getElementById('btnLangFr').className = lang === 'fr'
+        ? 'px-4 py-2 rounded-lg font-semibold text-sm bg-indigo-600 text-white shadow-sm transition'
+        : 'px-4 py-2 rounded-lg font-semibold text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition';
+
+      renderizarPronunciacion();
+      iniciarDialogo();
+    }
+
+    function cambiarModo(modo) {
+      modoActual = modo;
+      document.getElementById('vistaPronunciacion').classList.toggle('hidden', modo !== 'pronunciacion');
+      document.getElementById('vistaDialogo').classList.toggle('hidden', modo !== 'dialogo');
+
+      document.getElementById('tabPronunciacion').className = modo === 'pronunciacion'
+        ? 'px-3 py-1.5 rounded-md text-sm font-medium bg-white text-indigo-700 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+
+      document.getElementById('tabDialogo').className = modo === 'dialogo'
+        ? 'px-3 py-1.5 rounded-md text-sm font-medium bg-white text-indigo-700 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+    }
+
+    // --- TEXTO A VOZ (TTS) ---
+    function hablar(texto, velocidad = 1.0) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(texto);
+      utterance.lang = CONTENIDO[idiomaActual].langCode;
+      utterance.rate = velocidad;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function escucharModelo(velocidad) {
+      const frase = CONTENIDO[idiomaActual].frases[indiceFrase];
+      hablar(frase.texto, velocidad);
+    }
+
+    // --- HELPER PARA ACTIVAR MICRÓFONO CON PERMISO EXPLÍCITO ---
+    function activarReconocimiento(estadoEl, botonEl, onResultado) {
+      if (!reconocimiento) return;
+
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(stream => {
+          stream.getTracks().forEach(track => track.stop());
+
+          reconocimiento.lang = CONTENIDO[idiomaActual].langCode;
+          botonEl.classList.add('grabando');
+          estadoEl.textContent = '🎙️ Escuchando... hablá ahora';
+
+          reconocimiento.onresult = function(event) {
+            const dicho = event.results[0][0].transcript;
+            onResultado(dicho);
+          };
+
+          reconocimiento.onerror = function(event) {
+            estadoEl.textContent = '⚠️ Error de reconocimiento: ' + event.error;
+          };
+
+          reconocimiento.onend = function() {
+            botonEl.classList.remove('grabando');
+          };
+
+          reconocimiento.start();
+        })
+        .catch(err => {
+          estadoEl.textContent = '⚠️ No se otorgó permiso de micrófono (' + err.name + '). Revisá el ícono del candado en la barra de direcciones.';
+        });
+    }
+
+    // --- MODO 1: PRONUNCIACIÓN ---
+    function renderizarPronunciacion() {
+      const lista = CONTENIDO[idiomaActual].frases;
+      const actual = lista[indiceFrase];
+      document.getElementById('badgeNivel').textContent = actual.nivel;
+      document.getElementById('contadorFrase').textContent = `Frase ${indiceFrase + 1} de ${lista.length}`;
+      document.getElementById('textoObjetivo').textContent = actual.texto;
+      document.getElementById('textoTraduccion').textContent = actual.traduccion;
+      document.getElementById('cajaResultado').classList.add('hidden');
+      document.getElementById('estadoMicro').textContent = 'Tocá el micrófono y leé la frase en voz alta';
+    }
+
+    function cambiarFrase(delta) {
+      const total = CONTENIDO[idiomaActual].frases.length;
+      indiceFrase = (indiceFrase + delta + total) % total;
+      renderizarPronunciacion();
+    }
+
+    function normalizarTexto(str) {
+      return str
+        .toLowerCase()
+        .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?¿¡!']/g, ' ')
+        .replace(/’/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function iniciarGrabacion() {
+      const btn = document.getElementById('btnGrabar');
+      const estado = document.getElementById('estadoMicro');
+      const fraseObj = CONTENIDO[idiomaActual].frases[indiceFrase];
+
+      activarReconocimiento(estado, btn, function(dicho) {
+        evaluarPronunciacion(fraseObj.texto, dicho);
+      });
+    }
+
+    function evaluarPronunciacion(objetivo, dicho) {
+      document.getElementById('estadoMicro').textContent = 'Tocá el micrófono para volver a intentar';
+      const palabrasObj = normalizarTexto(objetivo).split(' ');
+      const palabrasDichas = normalizarTexto(dicho).split(' ');
+
+      let aciertos = 0;
+      const contenedor = document.getElementById('detallePalabras');
+      contenedor.innerHTML = '';
+
+      palabrasObj.forEach(palabra => {
+        const span = document.createElement('span');
+        span.textContent = palabra;
+        if (palabrasDichas.includes(palabra)) {
+          aciertos++;
+          span.className = 'px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold';
+        } else {
+          span.className = 'px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold line-through';
+        }
+        contenedor.appendChild(span);
+      });
+
+      const puntaje = Math.round((aciertos / palabrasObj.length) * 100);
+      const caja = document.getElementById('cajaResultado');
+      const badge = document.getElementById('badgePuntaje');
+
+      caja.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-amber-50', 'border-amber-200', 'bg-rose-50', 'border-rose-200');
+      if (puntaje >= 80) {
+        caja.classList.add('bg-emerald-50', 'border-emerald-200');
+        badge.className = 'text-lg font-extrabold px-3 py-0.5 rounded-lg bg-emerald-600 text-white';
+      } else if (puntaje >= 50) {
+        caja.classList.add('bg-amber-50', 'border-amber-200');
+        badge.className = 'text-lg font-extrabold px-3 py-0.5 rounded-lg bg-amber-500 text-white';
+      } else {
+        caja.classList.add('bg-rose-50', 'border-rose-200');
+        badge.className = 'text-lg font-extrabold px-3 py-0.5 rounded-lg bg-rose-600 text-white';
+      }
+
+      badge.textContent = puntaje + '%';
+      document.getElementById('textoEscuchado').textContent = `El sistema escuchó: "${dicho}"`;
+
+      registrarEnSheets('Pronunciación', objetivo, dicho, puntaje);
+    }
+
+    // --- MODO 2: DIÁLOGO GUIADO ---
+    function iniciarDialogo() {
+      pasoDialogo = 0;
+      const dlg = CONTENIDO[idiomaActual].dialogo;
+      document.getElementById('tituloDialogo').textContent = dlg.titulo;
+      document.getElementById('chatHistorial').innerHTML = '';
+      document.getElementById('panelRespuestaDialogo').classList.remove('hidden');
+      avanzarBotDialogo();
+    }
+
+    function reiniciarDialogo() {
+      iniciarDialogo();
+    }
+
+    function avanzarBotDialogo() {
+      const dlg = CONTENIDO[idiomaActual].dialogo;
+      if (pasoDialogo >= dlg.pasos.length) {
+        agregarBurbuja('bot', '🎉 ¡Excelente! Completaste toda la conversación.', '');
+        document.getElementById('panelRespuestaDialogo').classList.add('hidden');
+        return;
+      }
+
+      const pasoActual = dlg.pasos[pasoDialogo];
+      agregarBurbuja('bot', pasoActual.bot, pasoActual.traduccionBot);
+      hablar(pasoActual.bot, 0.95);
+
+      document.getElementById('pistaDialogo').textContent = '💡 Pista: ' + pasoActual.pista;
+      document.getElementById('sugerenciaDialogo').textContent = pasoActual.sugerencia;
+      document.getElementById('estadoMicroDialogo').textContent = '';
+    }
+
+    function escucharSugerenciaDialogo() {
+      const pasoActual = CONTENIDO[idiomaActual].dialogo.pasos[pasoDialogo];
+      if (pasoActual) hablar(pasoActual.sugerencia, 0.9);
+    }
+
+    function agregarBurbuja(autor, texto, subtexto) {
+      const historial = document.getElementById('chatHistorial');
+      const div = document.createElement('div');
+      div.className = autor === 'bot' ? 'flex flex-col items-start' : 'flex flex-col items-end';
+
+      const burbuja = document.createElement('div');
+      burbuja.className = autor === 'bot'
+        ? 'bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-tl-none px-4 py-2.5 max-w-[85%] shadow-sm'
+        : 'bg-indigo-600 text-white rounded-2xl rounded-tr-none px-4 py-2.5 max-w-[85%] shadow-sm';
+
+      burbuja.innerHTML = `<p class="text-sm font-medium">${texto}</p>` +
+        (subtexto ? `<p class="text-xs opacity-75 mt-1">${subtexto}</p>` : '');
+
+      div.appendChild(burbuja);
+      historial.appendChild(div);
+      historial.scrollTop = historial.scrollHeight;
+    }
+
+    function iniciarGrabacionDialogo() {
+      const btn = document.getElementById('btnGrabarDialogo');
+      const estado = document.getElementById('estadoMicroDialogo');
+      const pasoActual = CONTENIDO[idiomaActual].dialogo.pasos[pasoDialogo];
+
+      activarReconocimiento(estado, btn, function(dicho) {
+        const palabrasObj = normalizarTexto(pasoActual.sugerencia).split(' ');
+        const palabrasDichas = normalizarTexto(dicho).split(' ');
+        const aciertos = palabrasObj.filter(p => palabrasDichas.includes(p)).length;
+        const puntaje = Math.round((aciertos / palabrasObj.length) * 100);
+
+        estado.textContent = '';
+        agregarBurbuja('alumno', dicho, `Coincidencia con respuesta modelo: ${puntaje}%`);
+        registrarEnSheets('Diálogo', pasoActual.sugerencia, dicho, puntaje);
+
+        pasoDialogo++;
+        setTimeout(avanzarBotDialogo, 900);
+      });
+    }
+
+    // --- ENVÍO A GOOGLE APPS SCRIPT VÍA FETCH (POST) ---
+    function registrarEnSheets(modo, objetivo, transcripcion, puntaje) {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('TU_ID_DE_IMPLEMENTACION')) return;
+
+      const payload = {
+        estudiante: document.getElementById('inpEstudiante').value.trim(),
+        curso: document.getElementById('inpCurso').value.trim(),
+        idioma: CONTENIDO[idiomaActual].nombre,
+        modo: modo,
+        objetivo: objetivo,
+        transcripcion: transcripcion,
+        puntaje: puntaje
+      };
+
+      fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+      .then(() => {
+        const toast = document.getElementById('toastGuardado');
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 2500);
+      })
+      .catch(err => console.error('Error al enviar a Sheets:', err));
+    }
+  </script>
+</body>
+</html>
